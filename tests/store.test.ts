@@ -85,6 +85,30 @@ describe('useAppStore', () => {
     await run;
     expect(useAppStore.getState().isRunning).toBe(false);
   });
+
+  it('stepExecution after Play does not freeze the interpreter log', async () => {
+    useAppStore.getState().setProgram('MOVE P[1]\nEND');
+    await useAppStore.getState().runProgram();
+    expect(useAppStore.getState().lastError).toBeNull();
+
+    await useAppStore.getState().stepExecution();
+    const s = useAppStore.getState();
+    expect(s.lastError).toBeNull();
+    expect(s.executionLogs.length).toBeGreaterThan(0);
+  });
+
+  it('resumeExecution after a breakpoint does not freeze the interpreter log', async () => {
+    useAppStore.getState().setProgram('MOVE P[1]\nMOVE P[2]\nEND');
+    useAppStore.getState().addBreakpoint(1);
+    await useAppStore.getState().runProgram();
+    expect(useAppStore.getState().lastError).toBeNull();
+    expect(useAppStore.getState().interpreterState.currentPosition?.x).toBe(100);
+
+    await useAppStore.getState().resumeExecution();
+    const s = useAppStore.getState();
+    expect(s.lastError).toBeNull();
+    expect(s.interpreterState.currentPosition?.x).toBe(150);
+  });
 });
 
 describe('persistence', () => {

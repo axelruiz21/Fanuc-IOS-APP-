@@ -324,7 +324,7 @@ export class FANUCInterpreter {
         success: false,
         error: (err as Error).message,
         state: this.getState(),
-        executionLog: this.context?.log ?? [],
+        executionLog: this.getExecutionLog(),
         elapsedMs: Date.now() - startTime,
       };
     }
@@ -364,7 +364,7 @@ export class FANUCInterpreter {
       return {
         success: true,
         state: this.getState(),
-        executionLog: this.context.log,
+        executionLog: this.getExecutionLog(),
         nextLineNumber: this.state.programCounter,
         currentLine: this.context.lines[this.state.programCounter] ?? 'END',
         elapsedMs: Date.now() - startTime,
@@ -374,7 +374,7 @@ export class FANUCInterpreter {
         success: false,
         error: (err as Error).message,
         state: this.getState(),
-        executionLog: this.context.log,
+        executionLog: this.getExecutionLog(),
         elapsedMs: Date.now() - startTime,
       };
     }
@@ -408,7 +408,7 @@ export class FANUCInterpreter {
         success: false,
         error: (err as Error).message,
         state: this.getState(),
-        executionLog: this.context.log,
+        executionLog: this.getExecutionLog(),
         elapsedMs: Date.now() - startTime,
       };
     }
@@ -489,7 +489,7 @@ export class FANUCInterpreter {
     return {
       success: true,
       state: this.getState(),
-      executionLog: this.context.log,
+      executionLog: this.getExecutionLog(),
       nextLineNumber: this.state.programCounter,
       currentLine:
         this.state.programCounter < this.context.lines.length
