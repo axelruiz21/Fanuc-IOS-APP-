@@ -13,12 +13,19 @@ import React, {
   type ReactNode,
 } from 'react';
 import { Platform, View, StyleSheet } from 'react-native';
+import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { HOME_JOINTS, type CartesianPose, type Joints } from '../kinematics';
-import { DEFAULT_CAMERA_POSITION, DEFAULT_ORBIT, type OrbitState } from '../viewer/orbit';
-import { cadLinkTransform, mat4ToThreeSetArgs } from '../viewer/cadFrames';
+import {
+  DEFAULT_CAMERA_POSITION,
+  DEFAULT_FOV,
+  DEFAULT_ORBIT,
+  fovForAspect,
+  type OrbitState,
+} from '../viewer/orbit';
 import { theme } from '../theme';
 import { CadArm } from './CadArm';
+import { EndEffector } from './EndEffector';
 import { Canvas } from './FiberCanvas';
 import { OrbitCapture } from './OrbitCapture';
 import { OrbitDriver } from './OrbitDriver';
@@ -87,48 +94,34 @@ export interface RobotArmProps {
   currentPosition?: CartesianPose | null;
 }
 
-const EOAT_AXIS_LEN = 0.1;
-const EOAT_AXIS_RAD = 0.0055;
-
-const AxisShaft: React.FC<{ color: string; rotation: [number, number, number] }> = ({
-  color,
-  rotation,
-}) => (
-  <group rotation={rotation}>
-    <mesh position={[0, EOAT_AXIS_LEN / 2, 0]} castShadow={false}>
-      <cylinderGeometry args={[EOAT_AXIS_RAD, EOAT_AXIS_RAD, EOAT_AXIS_LEN, 12]} />
-      <meshStandardMaterial
-        color={color}
-        emissive={color}
-        emissiveIntensity={0.55}
-        roughness={0.42}
-        metalness={0.18}
-      />
-    </mesh>
-  </group>
-);
-
-/** RGB triad at link_6 / flange (end-of-arm tooling). */
-const EoatAxes: React.FC<{ joints: Joints }> = ({ joints }) => {
-  const ref = useRef<THREE.Group>(null);
+/** Widen the lens on narrow viewports so the hero framing survives a portrait strip. */
+function AdaptiveLens(): null {
+  const camera = useThree((state) => state.camera);
+  const size = useThree((state) => state.size);
   useLayoutEffect(() => {
-    const group = ref.current;
-    if (!group) {
+    const cam = camera as THREE.PerspectiveCamera;
+    if (!cam.isPerspectiveCamera) {
       return;
     }
-    group.matrixAutoUpdate = false;
-    group.matrix.set(...mat4ToThreeSetArgs(cadLinkTransform(joints, 'link_6')));
-    group.matrixWorldNeedsUpdate = true;
-  }, [joints]);
+    const fov = fovForAspect(size.width / Math.max(1, size.height));
+    if (Math.abs(cam.fov - fov) > 1e-3) {
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+    }
+  }, [camera, size.width, size.height]);
+  return null;
+}
 
-  return (
-    <group ref={ref}>
-      <AxisShaft color="#E24B4B" rotation={[0, 0, -Math.PI / 2]} />
-      <AxisShaft color="#3DCF6E" rotation={[0, 0, 0]} />
-      <AxisShaft color="#4B8FE2" rotation={[Math.PI / 2, 0, 0]} />
-    </group>
-  );
-};
+/** Dev-only handle so the R3F store can be inspected (and frames driven via `advance`) from devtools. */
+function DevStoreHandle(): null {
+  const state = useThree();
+  React.useEffect(() => {
+    if (__DEV__) {
+      (globalThis as unknown as { __r3f?: unknown }).__r3f = state;
+    }
+  }, [state]);
+  return null;
+}
 
 function RobotScene({
   joints,
@@ -137,9 +130,7 @@ function RobotScene({
 }: RobotArmProps & { orbitRef: MutableRefObject<OrbitState> }) {
   return (
     <>
-      <color attach="background" args={['#1A1612']} />
-      <hemisphereLight args={['#F4EFE6', '#3A332C', 0.7]} />
-      <directionalLight position={[2.4, 5.2, 2.2]} intensity={1.7} color="#FFF6E8" castShadow />
+      <color attach="background" args={[theme.bg]} />
       <StudioExtrasBoundary>
         <StudioEnvironment />
         <StudioLights />
@@ -154,7 +145,7 @@ function RobotScene({
           fallback={<PrimitiveArm joints={joints} currentPosition={currentPosition} />}
         >
           <CadArm joints={joints} currentPosition={currentPosition} />
-          <EoatAxes joints={joints} />
+          <EndEffector joints={joints} />
         </ArmBoundary>
       </group>
     </>
@@ -171,11 +162,13 @@ export const RobotArmViewer: React.FC<RobotArmProps> = ({
       <OrbitCapture orbitRef={orbitRef}>
         <Canvas
           shadows
-          camera={{ position: [...DEFAULT_CAMERA_POSITION], fov: 38, near: 0.05, far: 28 }}
+          camera={{ position: [...DEFAULT_CAMERA_POSITION], fov: DEFAULT_FOV, near: 0.05, far: 28 }}
           style={styles.canvas}
-          dpr={Platform.OS === 'web' ? [1, 2] : [1, 1.5]}
-          gl={{ antialias: true, alpha: false }}
+          dpr={Platform.OS === 'web' ? [1, 1.75] : [1, 1.5]}
+          gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
         >
+          <DevStoreHandle />
+          <AdaptiveLens />
           <RobotScene joints={joints} currentPosition={currentPosition} orbitRef={orbitRef} />
         </Canvas>
       </OrbitCapture>

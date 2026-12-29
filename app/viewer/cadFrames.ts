@@ -24,8 +24,9 @@ export const CAD_LINK_FRAME_INDEX: Record<CadLinkId, number | null> = {
   link_6: 5,
 };
 
+/** LR Mate 200iD is yellow through the base casting; the J6 flange is bare steel. */
 export const CAD_LINK_COLORS: Record<CadLinkId, string> = {
-  base_link: '#474747',
+  base_link: '#F5C221',
   link_1: '#F5C221',
   link_2: '#F5C221',
   link_3: '#F5C221',

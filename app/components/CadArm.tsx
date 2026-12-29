@@ -12,6 +12,7 @@ import {
   type CadLinkId,
 } from '../viewer/cadFrames';
 import { CadLinkMaterial } from './CadLinkMaterial';
+import { LinkDecals } from './LinkDecals';
 import { PrimitiveArm } from './PrimitiveArm';
 
 const CadLinkMesh: React.FC<{
@@ -34,6 +35,7 @@ const CadLinkMesh: React.FC<{
   return (
     <mesh ref={ref} geometry={geometry} castShadow receiveShadow>
       <CadLinkMaterial id={id} />
+      <LinkDecals id={id} geometry={geometry} />
     </mesh>
   );
 };
