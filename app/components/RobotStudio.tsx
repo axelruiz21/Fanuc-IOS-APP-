@@ -85,7 +85,7 @@ export function StudioEnvironment(): null {
     gl.outputColorSpace = THREE.SRGBColorSpace;
     gl.toneMapping = THREE.ACESFilmicToneMapping;
     // Web tone-maps in the composer; this exposure is what native sees.
-    gl.toneMappingExposure = IS_WEB ? 0.92 : 1.0;
+    gl.toneMappingExposure = IS_WEB ? 1.0 : 1.05;
     const previous = scene.environment;
     let factoryMap: THREE.Texture | null = null;
     try {
@@ -163,12 +163,13 @@ export function StudioEnvironment(): null {
 }
 
 /**
- * One rig, three jobs. Key: warm, high, camera-left and in front, the only
- * shadow caster (two casters wash each other out) — placed so the arm's shadow
- * falls camera-right onto open floor instead of hiding behind the base. Rim:
- * cool from behind-right so the yellow separates from the dark bay. Pool: a spot from the fixture over
- * the pedestal so the floor has falloff instead of a flat tint. The IBL
- * (HDR on web, baked bay on native) supplies ambient; hemisphere stays tiny.
+ * One rig, three jobs. Key: warm, high, camera-left and in front, placed so
+ * the arm's shadow falls camera-right onto open floor instead of hiding
+ * behind the base. Rim: cool from behind-right so the yellow separates from
+ * the bay. Pool: the fixture over the pedestal is a shadow-casting spot, so
+ * the floor shows the second, softer shadow a lit shop floor really has. The
+ * IBL (HDR on web, baked bay on native) supplies ambient; the hemisphere adds
+ * the bounce the lighter floor and block walls now return.
  */
 export function StudioLights(): React.ReactElement {
   const [areaLights, setAreaLights] = useState(false);
@@ -192,31 +193,37 @@ export function StudioLights(): React.ReactElement {
           <SoftShadows samples={16} size={5} focus={0.5} />
         </OptionalPass>
       ) : null}
-      <hemisphereLight args={['#6E7F94', '#17130F', IS_WEB ? 0.06 : 0.22]} />
+      <hemisphereLight args={['#8A95A3', '#3A332A', IS_WEB ? 0.24 : 0.32]} />
       <directionalLight
         castShadow
         position={[-1.5, 4.2, 2.4]}
-        intensity={IS_WEB ? 2.3 : 1.8}
+        intensity={IS_WEB ? 2.1 : 1.8}
         color="#FFEBD2"
         shadow-mapSize={[SHADOW_MAP, SHADOW_MAP]}
         shadow-bias={-0.00012}
         shadow-normalBias={0.018}
         shadow-camera-near={0.5}
         shadow-camera-far={14}
-        shadow-camera-left={-2.2}
-        shadow-camera-right={2.2}
-        shadow-camera-top={2.2}
-        shadow-camera-bottom={-2.2}
+        shadow-camera-left={-3}
+        shadow-camera-right={3}
+        shadow-camera-top={3}
+        shadow-camera-bottom={-3}
       />
-      <directionalLight position={[2.8, 2.6, -2.4]} intensity={IS_WEB ? 0.5 : 0.45} color="#B9C6D6" />
+      <directionalLight position={[2.8, 2.6, -2.4]} intensity={IS_WEB ? 0.45 : 0.45} color="#B9C6D6" />
       <spotLight
+        castShadow={IS_WEB}
         position={[FIXTURE_X[1], FIXTURE_Y - 0.04, OVERHEAD_Z[1]]}
-        intensity={IS_WEB ? 28 : 16}
+        intensity={IS_WEB ? 24 : 16}
         color="#FFF1DA"
-        angle={0.6}
-        penumbra={0.75}
+        angle={0.62}
+        penumbra={0.8}
         distance={9}
         decay={2}
+        shadow-mapSize={[1024, 1024]}
+        shadow-bias={-0.0002}
+        shadow-normalBias={0.02}
+        shadow-camera-near={0.5}
+        shadow-camera-far={6}
       />
       {IS_WEB && areaLights
         ? OVERHEAD_Z.map((z, i) => (
@@ -226,7 +233,7 @@ export function StudioLights(): React.ReactElement {
               rotation={[-Math.PI / 2, 0, 0]}
               width={1.2}
               height={0.12}
-              intensity={2.6}
+              intensity={2.2}
               color="#FFF4DC"
             />
           ))

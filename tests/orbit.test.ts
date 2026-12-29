@@ -83,3 +83,27 @@ describe('default hero framing', () => {
     expect(orbit.DEFAULT_FOV).toBeLessThanOrEqual(32);
   });
 });
+
+describe('aspect-aware lens', () => {
+  const orbit = require('../app/viewer/orbit') as typeof import('../app/viewer/orbit');
+
+  it('keeps the long lens at and above the design aspect', () => {
+    expect(orbit.fovForAspect(orbit.DESIGN_ASPECT)).toBe(orbit.DEFAULT_FOV);
+    expect(orbit.fovForAspect(1.8)).toBe(orbit.DEFAULT_FOV);
+    expect(orbit.fovForAspect(2.4)).toBe(orbit.DEFAULT_FOV);
+  });
+
+  it('widens the vertical field for narrow viewports so the horizontal field is unchanged', () => {
+    const narrow = orbit.fovForAspect(1.0);
+    expect(narrow).toBeGreaterThan(orbit.DEFAULT_FOV);
+    const tanHalfH = (fov: number, aspect: number) => Math.tan((fov * Math.PI) / 360) * aspect;
+    expect(tanHalfH(narrow, 1.0)).toBeCloseTo(tanHalfH(orbit.DEFAULT_FOV, orbit.DESIGN_ASPECT), 9);
+  });
+
+  it('is monotonic and capped for very tall strips', () => {
+    expect(orbit.fovForAspect(1.2)).toBeGreaterThan(orbit.fovForAspect(1.4));
+    expect(orbit.fovForAspect(0.5)).toBe(orbit.MAX_FOV);
+    expect(orbit.fovForAspect(Number.NaN)).toBe(orbit.DEFAULT_FOV);
+    expect(orbit.fovForAspect(0)).toBe(orbit.DEFAULT_FOV);
+  });
+});

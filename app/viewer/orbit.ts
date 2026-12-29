@@ -104,3 +104,21 @@ export const DEFAULT_ORBIT: OrbitState = orbitFromCameraPosition(
   DEFAULT_CAMERA_POSITION,
   DEFAULT_ORBIT_TARGET
 );
+
+/** Aspect the hero framing was composed at (landscape iPad / desktop split). */
+export const DESIGN_ASPECT = 1.6;
+export const MAX_FOV = 58;
+
+/**
+ * Keep the horizontal field of view constant when the viewport is narrower
+ * than the design aspect, so a portrait strip pulls back instead of cropping
+ * the arm; wider viewports keep the long lens.
+ */
+export function fovForAspect(aspect: number, baseFov: number = DEFAULT_FOV): number {
+  if (!Number.isFinite(aspect) || aspect <= 0 || aspect >= DESIGN_ASPECT) {
+    return baseFov;
+  }
+  const tanHalfHorizontal = Math.tan((baseFov * Math.PI) / 360) * DESIGN_ASPECT;
+  const vertical = (2 * Math.atan(tanHalfHorizontal / aspect) * 180) / Math.PI;
+  return Math.min(MAX_FOV, vertical);
+}

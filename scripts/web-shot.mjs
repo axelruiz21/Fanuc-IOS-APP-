@@ -45,7 +45,12 @@ const chrome = spawn(
 );
 const shutdown = () => {
   chrome.kill();
-  fs.rmSync(profile, { recursive: true, force: true });
+  // Chrome may still be flushing its profile when we exit; a leftover temp dir is harmless.
+  try {
+    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
+  } catch {
+    // ignore
+  }
 };
 process.on('exit', shutdown);
 
